@@ -37,7 +37,12 @@
 #include <linux/inet_diag.h>
 #include <linux/netlink.h>
 #include <linux/sock_diag.h>
+#ifdef HAVE_LINUX_VM_SOCKETS_H
 #include <linux/vm_sockets.h>
+#endif
+#ifndef VMADDR_CID_ANY
+#define VMADDR_CID_ANY (~0U)
+#endif
 #include <limits.h>
 #ifdef HAVE_LINUX_VM_SOCKETS_DIAG_H
 #include <linux/vm_sockets_diag.h>
@@ -1660,6 +1665,7 @@ next:
 	return 0;
 }
 
+#ifdef HAVE_LINUX_VM_SOCKETS_H
 /*
  * add_vsock_endpoint - add/merge one VSOCK endpoint in @m.
  * @m: model receiving endpoint data.
@@ -1732,6 +1738,7 @@ next:
 	}
 	return 0;
 }
+#endif
 
 /*
  * endpoint_to_ifaces - project one inet bind onto iface/address groupings.
@@ -2337,6 +2344,7 @@ static void parse_bluetooth_hci(struct model *m)
 }
 #endif
 
+#ifdef HAVE_LINUX_VM_SOCKETS_H
 /*
  * parse_vsock_file - fallback VSOCK parser using /proc/net/vsock.
  * @m: model receiving parsed VSOCK endpoint/process mappings.
@@ -2587,6 +2595,7 @@ static int parse_vsock_diag(struct model *m)
 	return -1;
 }
 #endif
+#endif /* HAVE_LINUX_VM_SOCKETS_H */
 
 /*
  * parse_diag_messages - consume inet sock_diag replies for @proto/@af.
@@ -2757,11 +2766,13 @@ static void collect_endpoints(struct model *m)
 	parse_inet_file(m, "/proc/net/raw6", "raw6", AF_INET6);
 	parse_diag_listeners(m);
 	parse_packet_file(m);
+#ifdef HAVE_LINUX_VM_SOCKETS_H
 	if (parse_vsock_diag(m) < 0) {
 		diag_dbg("vsock diag unavailable (%s), falling back to /proc",
 			strerror(errno));
 		parse_vsock_file(m);
 	}
+#endif
 	parse_bluetooth_rfcomm(m);
 	parse_bluetooth_hci(m);
 }
